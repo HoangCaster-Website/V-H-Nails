@@ -72,67 +72,89 @@ const heroSlides = Array.from(heroStage.querySelectorAll('.hero-photo'));
 const heroControls = heroStage.querySelector('.hero-controls');
 const heroChoices = Array.from(heroControls.querySelectorAll('[data-hero-select]'));
 const heroLookName = heroControls.querySelector('.hero-look-name');
-const autoplayButton = heroControls.querySelector('.hero-autoplay');
+const heroVideo = heroStage.querySelector('.hero-video');
+const videoButton = heroControls.querySelector('.hero-video-toggle');
 let currentHero = 0;
 let requestedHero = 0;
-let heroPaused = false;
+let wantsVideo = motionPreference.matches;
 let heroVisible = !('IntersectionObserver' in window);
-let heroTimer;
 
-async function showHero(index) {
-  requestedHero = index;
-  if (index === currentHero) return;
-
-  try {
-    await heroSlides[index].querySelector('img').decode();
-  } catch {
-    return;
-  }
-  if (requestedHero !== index || currentHero === index) return;
-
-  heroSlides.forEach((slide, position) => {
-    const selected = position === index;
-    slide.classList.toggle('is-previous', position === currentHero);
-    slide.classList.toggle('is-current', selected);
-    slide.classList.toggle('is-entering', selected);
-    slide.setAttribute('aria-hidden', String(!selected));
-    heroChoices[position].setAttribute('aria-pressed', String(selected));
+function updateHeroControls() {
+  const showsVideo = heroVideo.classList.contains('is-visible');
+  const playing = wantsVideo && !heroVideo.paused;
+  videoButton.setAttribute('aria-label', playing ? 'Video pausieren' : 'Video abspielen');
+  videoButton.firstElementChild.textContent = playing ? 'Ⅱ' : '▶';
+  heroLookName.textContent = showsVideo ? 'Film' : heroChoices[currentHero].dataset.lookName;
+  heroChoices.forEach((button, index) => {
+    button.setAttribute('aria-pressed', String(!showsVideo && index === currentHero));
   });
-  heroLookName.textContent = heroChoices[index].dataset.lookName;
-  currentHero = index;
 }
 
-function syncHeroAutoplay() {
-  window.clearInterval(heroTimer);
-  autoplayButton.hidden = !motionPreference.matches;
-  autoplayButton.setAttribute('aria-label', heroPaused ? 'Bildwechsel starten' : 'Bildwechsel pausieren');
-  autoplayButton.firstElementChild.textContent = heroPaused ? '▶' : 'Ⅱ';
-  if (!heroPaused && motionPreference.matches && heroVisible && !document.hidden) {
-    heroTimer = window.setInterval(() => showHero((currentHero + 1) % heroSlides.length), 6500);
+async function showHero(index) {
+  wantsVideo = false;
+  heroVideo.pause();
+  requestedHero = index;
+  if (index !== currentHero) {
+    const image = heroSlides[index].querySelector('img');
+    const ready = await image.decode().then(() => true, () => false);
+    if (wantsVideo || requestedHero !== index) return;
+    if (!ready) index = currentHero;
   }
+  if (index !== currentHero) {
+    heroSlides.forEach((slide, position) => {
+      const selected = position === index;
+      slide.classList.toggle('is-previous', position === currentHero);
+      slide.classList.toggle('is-current', selected);
+      slide.classList.toggle('is-entering', selected);
+      slide.setAttribute('aria-hidden', String(!selected));
+    });
+    currentHero = index;
+  }
+  heroVideo.classList.remove('is-visible');
+  updateHeroControls();
+}
+
+function syncHeroVideo() {
+  if (wantsVideo && heroVisible && !document.hidden) {
+    if (!heroVideo.getAttribute('src')) heroVideo.src = heroVideo.dataset.src;
+    heroVideo.play().catch(updateHeroControls);
+  } else {
+    heroVideo.pause();
+  }
+  updateHeroControls();
 }
 
 heroChoices.forEach((button) => {
-  button.addEventListener('click', () => {
-    heroPaused = true;
-    syncHeroAutoplay();
-    showHero(Number(button.dataset.heroSelect));
-  });
+  button.addEventListener('click', () => showHero(Number(button.dataset.heroSelect)));
 });
-autoplayButton.addEventListener('click', () => {
-  heroPaused = !heroPaused;
-  if (heroPaused) requestedHero = currentHero;
-  syncHeroAutoplay();
+videoButton.addEventListener('click', () => {
+  wantsVideo = heroVideo.paused;
+  syncHeroVideo();
 });
-motionPreference.addEventListener('change', syncHeroAutoplay);
-document.addEventListener('visibilitychange', syncHeroAutoplay);
+heroVideo.addEventListener('playing', () => {
+  if (wantsVideo) heroVideo.classList.add('is-visible');
+  updateHeroControls();
+});
+heroVideo.addEventListener('pause', updateHeroControls);
+heroVideo.addEventListener('error', () => {
+  heroVideo.classList.remove('is-visible');
+  updateHeroControls();
+});
+motionPreference.addEventListener('change', ({ matches }) => {
+  if (!matches) {
+    wantsVideo = false;
+    heroVideo.classList.remove('is-visible');
+    syncHeroVideo();
+  }
+});
+document.addEventListener('visibilitychange', syncHeroVideo);
 heroControls.hidden = false;
-syncHeroAutoplay();
+syncHeroVideo();
 
 if ('IntersectionObserver' in window) {
   const heroObserver = new IntersectionObserver(([entry]) => {
     heroVisible = entry.intersectionRatio >= .35;
-    syncHeroAutoplay();
+    syncHeroVideo();
   }, { threshold: .35 });
   heroObserver.observe(heroStage);
 }

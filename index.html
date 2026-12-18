@@ -41,10 +41,20 @@
   <main id="main">
     <section class="hero" aria-labelledby="hero-title">
       <div class="hero-stage">
-        <picture class="hero-photo">
-          <source media="(max-width: 680px)" srcset="./assets/plum-manicure-mobile.webp">
-          <img src="./assets/plum-manicure.webp" alt="Inspiration: glänzende Nägel in dunklem Pflaumenton auf Samt" width="1536" height="1024" fetchpriority="high">
-        </picture>
+        <div class="hero-media" id="hero-photos">
+          <picture class="hero-photo is-current">
+            <source media="(max-width: 680px)" srcset="./assets/plum-manicure-mobile.webp">
+            <img src="./assets/plum-manicure.webp" alt="Glänzende Nägel in dunklem Pflaumenton auf Samt" width="1536" height="1024" fetchpriority="high">
+          </picture>
+          <picture class="hero-photo" aria-hidden="true">
+            <source media="(max-width: 680px)" srcset="./assets/hero-french-mobile.webp">
+            <img src="./assets/hero-french.webp" alt="Zarte French-Maniküre mit elfenbeinfarbenen Spitzen" width="1536" height="1024" loading="lazy" fetchpriority="low">
+          </picture>
+          <picture class="hero-photo" aria-hidden="true">
+            <source media="(max-width: 680px)" srcset="./assets/hero-cat-eye-mobile.webp">
+            <img src="./assets/hero-cat-eye.webp" alt="Violette Cat-Eye-Maniküre mit schimmerndem Lichtstreifen" width="1536" height="1024" loading="lazy" fetchpriority="low">
+          </picture>
+        </div>
         <div class="hero-shade" aria-hidden="true"></div>
         <div class="hero-content shell">
           <div class="kicker hero-kicker"><span class="sparkle" aria-hidden="true">✦</span> Nagelstudio in Duisburg</div>
@@ -54,6 +64,13 @@
             <a class="button button-lilac" href="tel:+4920336357977">Termin anfragen <span aria-hidden="true">↗</span></a>
             <a class="text-link" href="#preise">Preise entdecken <span aria-hidden="true">↓</span></a>
           </div>
+        </div>
+        <div class="hero-controls" role="group" aria-label="Nagelmotive wechseln" hidden>
+          <span class="hero-look-name" aria-hidden="true">Pflaume</span>
+          <button type="button" data-hero-select="0" data-look-name="Pflaume" aria-label="Pflaume anzeigen" aria-pressed="true" aria-controls="hero-photos"></button>
+          <button type="button" data-hero-select="1" data-look-name="French" aria-label="French anzeigen" aria-pressed="false" aria-controls="hero-photos"></button>
+          <button type="button" data-hero-select="2" data-look-name="Cat-Eye" aria-label="Cat-Eye anzeigen" aria-pressed="false" aria-controls="hero-photos"></button>
+          <button type="button" class="hero-autoplay" aria-label="Bildwechsel pausieren" hidden><span aria-hidden="true">Ⅱ</span></button>
         </div>
       </div>
       <div class="hero-info">
@@ -83,24 +100,33 @@
           </div>
           <p>Finde die passende Behandlung für deine Hände, Füße und Wimpern.</p>
         </div>
-        <div class="service-grid" data-reveal>
-          <a class="service-card" href="#preis-pflege">
-            <span class="service-price">ab 15 €</span>
-            <span class="service-arrow" aria-hidden="true">↗</span>
-            <h3>Nagelpflege</h3>
-            <p>Maniküre, Pediküre und Shellac.</p>
+        <div class="service-grid">
+          <a class="service-card" href="#preis-pflege" data-image-reveal>
+            <div class="service-photo photo-reveal"><img src="./assets/service-care.webp" alt="" width="792" height="594" loading="lazy" decoding="async"></div>
+            <div class="service-copy">
+              <span class="service-price">ab 15 €</span>
+              <span class="service-arrow" aria-hidden="true">↗</span>
+              <h3>Nagelpflege</h3>
+              <p>Maniküre, Pediküre und Shellac.</p>
+            </div>
           </a>
-          <a class="service-card" href="#preis-pulver">
-            <span class="service-price">Neumodellage ab 30 €</span>
-            <span class="service-arrow" aria-hidden="true">↗</span>
-            <h3>Nageldesign</h3>
-            <p>Gel, French, Babyboomer und mehr.</p>
+          <a class="service-card" href="#preis-pulver" data-image-reveal>
+            <div class="service-photo photo-reveal"><img src="./assets/service-design.webp" alt="" width="792" height="594" loading="lazy" decoding="async"></div>
+            <div class="service-copy">
+              <span class="service-price">Neumodellage ab 30 €</span>
+              <span class="service-arrow" aria-hidden="true">↗</span>
+              <h3>Nageldesign</h3>
+              <p>Gel, French, Babyboomer und mehr.</p>
+            </div>
           </a>
-          <a class="service-card" href="#preis-wimpern">
-            <span class="service-price">Neuanlage ab 65 €</span>
-            <span class="service-arrow" aria-hidden="true">↗</span>
-            <h3>Wimpern</h3>
-            <p>Wimpernverlängerung, Volumen und Auffüllen.</p>
+          <a class="service-card" href="#preis-wimpern" data-image-reveal>
+            <div class="service-photo photo-reveal"><img src="./assets/service-lashes.webp" alt="" width="792" height="594" loading="lazy" decoding="async"></div>
+            <div class="service-copy">
+              <span class="service-price">Neuanlage ab 65 €</span>
+              <span class="service-arrow" aria-hidden="true">↗</span>
+              <h3>Wimpern</h3>
+              <p>Wimpernverlängerung, Volumen und Auffüllen.</p>
+            </div>
           </a>
         </div>
       </div>

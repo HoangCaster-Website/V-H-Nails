@@ -66,14 +66,90 @@ window.addEventListener('resize', updateGalleryControls);
 galleryControls.hidden = false;
 updateGalleryControls();
 
-if ('IntersectionObserver' in window && window.matchMedia('(prefers-reduced-motion: no-preference)').matches) {
+const motionPreference = window.matchMedia('(prefers-reduced-motion: no-preference)');
+const heroStage = document.querySelector('.hero-stage');
+const heroSlides = Array.from(heroStage.querySelectorAll('.hero-photo'));
+const heroControls = heroStage.querySelector('.hero-controls');
+const heroChoices = Array.from(heroControls.querySelectorAll('[data-hero-select]'));
+const heroLookName = heroControls.querySelector('.hero-look-name');
+const autoplayButton = heroControls.querySelector('.hero-autoplay');
+let currentHero = 0;
+let requestedHero = 0;
+let heroPaused = false;
+let heroVisible = !('IntersectionObserver' in window);
+let heroTimer;
+
+async function showHero(index) {
+  requestedHero = index;
+  if (index === currentHero) return;
+
+  try {
+    await heroSlides[index].querySelector('img').decode();
+  } catch {
+    return;
+  }
+  if (requestedHero !== index || currentHero === index) return;
+
+  heroSlides.forEach((slide, position) => {
+    const selected = position === index;
+    slide.classList.toggle('is-previous', position === currentHero);
+    slide.classList.toggle('is-current', selected);
+    slide.classList.toggle('is-entering', selected);
+    slide.setAttribute('aria-hidden', String(!selected));
+    heroChoices[position].setAttribute('aria-pressed', String(selected));
+  });
+  heroLookName.textContent = heroChoices[index].dataset.lookName;
+  currentHero = index;
+}
+
+function syncHeroAutoplay() {
+  window.clearInterval(heroTimer);
+  autoplayButton.hidden = !motionPreference.matches;
+  autoplayButton.setAttribute('aria-label', heroPaused ? 'Bildwechsel starten' : 'Bildwechsel pausieren');
+  autoplayButton.firstElementChild.textContent = heroPaused ? '▶' : 'Ⅱ';
+  if (!heroPaused && motionPreference.matches && heroVisible && !document.hidden) {
+    heroTimer = window.setInterval(() => showHero((currentHero + 1) % heroSlides.length), 6500);
+  }
+}
+
+heroChoices.forEach((button) => {
+  button.addEventListener('click', () => {
+    heroPaused = true;
+    syncHeroAutoplay();
+    showHero(Number(button.dataset.heroSelect));
+  });
+});
+autoplayButton.addEventListener('click', () => {
+  heroPaused = !heroPaused;
+  if (heroPaused) requestedHero = currentHero;
+  syncHeroAutoplay();
+});
+motionPreference.addEventListener('change', syncHeroAutoplay);
+document.addEventListener('visibilitychange', syncHeroAutoplay);
+heroControls.hidden = false;
+syncHeroAutoplay();
+
+if ('IntersectionObserver' in window) {
+  const heroObserver = new IntersectionObserver(([entry]) => {
+    heroVisible = entry.intersectionRatio >= .35;
+    syncHeroAutoplay();
+  }, { threshold: .35 });
+  heroObserver.observe(heroStage);
+}
+
+if ('IntersectionObserver' in window && motionPreference.matches) {
   const observer = new IntersectionObserver((entries) => {
     entries.forEach((entry) => {
-      if (entry.isIntersecting) {
-        entry.target.classList.remove('photo-pending');
-        entry.target.classList.add('in-view');
-        observer.unobserve(entry.target);
-      }
+      if (!entry.isIntersecting) return;
+      const element = entry.target;
+      observer.unobserve(element);
+      const reveal = () => {
+        element.classList.remove('photo-pending');
+        element.classList.add('in-view');
+      };
+      const photo = element.querySelector('.photo-reveal img');
+      if (photo) photo.decode().then(reveal, reveal);
+      else reveal();
     });
   }, { threshold: .14 });
 
